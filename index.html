@@ -23,6 +23,7 @@ button:hover:not(:disabled){transform:translateY(-3px) rotate(-1deg)}button:disa
 @keyframes float{50%{transform:translateY(-6px) rotate(6deg)}}
 .card{background:var(--cream);color:var(--wine);border-radius:22px;padding:20px;animation:pop .45s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(20px) scale(.94)}}
+form input{width:100%;box-shadow:inset 0 0 0 2px var(--blush)}
 textarea{width:100%;min-height:160px;border:0;border-radius:16px;padding:16px;background:#fff;color:var(--wine);font:600 1.6rem/1.4 Caveat,cursive;box-shadow:inset 0 0 0 2px var(--blush)}
 input{font:inherit;border-radius:10px;border:0;padding:6px 10px}
 #jar{position:relative;width:250px;height:310px;margin:40px auto 12px;border:5px solid rgba(255,241,240,.75);border-top-width:3px;border-radius:38px 38px 60px 60px;background:linear-gradient(100deg,rgba(255,255,255,.18),rgba(255,255,255,.03) 40%,rgba(255,255,255,.12));display:block;padding:0;cursor:pointer}
@@ -45,7 +46,15 @@ input{font:inherit;border-radius:10px;border:0;padding:6px 10px}
 </head>
 <body>
 <main>
-<section id="mood"><h1 class="bounce">How are you feeling today?</h1><div class="row" id="moods"></div></section>
+<section id="auth"><h1 class="bounce">Your gratitude jar</h1>
+<form class="card" id="authForm">
+<p id="nameRow" hidden><label>Your name<br><input id="name" autocomplete="given-name" maxlength="30"></label></p>
+<p><label>Email<br><input id="email" type="email" autocomplete="email" required></label></p>
+<p><label>Password<br><input id="password" type="password" autocomplete="current-password" minlength="6" required></label></p>
+<div class="row"><button id="authBtn">Log in</button></div><p id="authMsg" role="alert"></p></form>
+<div class="row"><button class="ghost" id="switch">New here? Sign up</button></div></section>
+
+<section id="mood" hidden><h1 id="hello"></h1><div class="row" id="moods"></div></section>
 
 <section id="tip" hidden><h2 class="bounce">A little something for you</h2><div class="card"><p id="tipText"></p></div><div class="row"><button id="toWrite">Next</button></div></section>
 
@@ -59,7 +68,7 @@ input{font:inherit;border-radius:10px;border:0;padding:6px 10px}
 <p id="count" role="status"></p><p class="small">Tap the jar to read your notes.</p>
 <h2>Jar count</h2><div class="months" id="months"></div>
 <h2>Your 2027 wrap</h2><div class="row"><button id="wrapBtn">Preview my wrap</button></div><div id="wrap" class="card" hidden></div>
-<h2>Keep it safe</h2>
+<h2>Keep it safe</h2><div class="row"><button class="ghost" id="logout">Log out</button></div>
 <div class="row"><label class="small">Remind me at <input type="time" id="time" value="21:00"></label><button class="ghost" id="remind">Get reminder</button></div>
 <div class="row"><button class="ghost" id="backup">Back up notes</button><label class="small">Restore <input type="file" id="restore" accept=".json"></label></div>
 </section>
@@ -67,18 +76,22 @@ input{font:inherit;border-radius:10px;border:0;padding:6px 10px}
 <div id="fly" hidden></div>
 <div id="viewer" hidden role="dialog" aria-modal="true" aria-label="Your notes"><div id="note"><strong id="noteDate"></strong><p id="noteText"></p></div>
 <div class="row"><button id="prev">Back</button><span id="pos"></span><button id="next">Next</button></div><div class="row"><button class="ghost" id="close">Close jar</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// Paste your two Supabase values between the quotes
+const SUPABASE_URL="https://sgmcxbtlpdajwupxmied.supabase.co";
+const SUPABASE_KEY="sb_publishable_DWO9TJSm_1Za_X9nALPIiQ_WMVuXozR";
+
 const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,"0");
 const MOODS={happy:["😊","Happy","Hold on to it. Play a song you love and dance for one whole minute."],
 calm:["😌","Calm","Enjoy the quiet. Make a warm drink and sit with it, phone face down."],
+meh:["😐","Meh","Meh days count too. Step outside or open a window and find one colour you like."],
 tired:["😴","Tired","Rest counts. Drink some water and give yourself an earlier night."],
 stressed:["😣","Stressed","Take five slow breaths, then pick just one small task. The rest can wait a moment."],
-sad:["😢","Sad","Be gentle with yourself. Send a quick message to someone you trust, even just to say hi."],
-meh:["😐","Meh","Meh days count too. Step outside or open a window and find one colour you like."]};
+sad:["😢","Sad","Be gentle with yourself. Send a quick message to someone you trust, even just to say hi."]};
 const COLORS=["#ffd166","#9be7c4","#a7d3ff","#ffadc6","#d5b8ff","#ffb38a","#e4f48b"];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-let notes=store.get("jar-notes",null),moods=store.get("jar-moods",{}),mood="",index=0,sorted=[];
-if(!notes){notes=Object.entries(store.get("gratitude-2027",{})).map(([date,text],i)=>({id:date,date,text,color:COLORS[i%7]}))}
+let notes=[],moods={},mood="",index=0,sorted=[],db=null,user=null,signup=false;
 const today=()=>{const d=new Date(),s=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());return s<"2027-01-01"?"2027-01-01":s>"2027-12-31"?"2027-12-31":s};
 const nice=s=>new Date(s+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 const monthName=m=>new Date(2027,m,1).toLocaleString("en",{month:"long"});
@@ -89,7 +102,7 @@ const el=(t,text)=>{const e=document.createElement(t);if(text!=null)e.textConten
 function bounce(h){const label=h.textContent;h.setAttribute("aria-label",label);let i=0;
  h.replaceChildren(...label.split(" ").flatMap(word=>{const w=el("span");w.className="w";w.setAttribute("aria-hidden","true");
  for(const c of word){const s=el("span",c);s.style.animationDelay=(i++*.05)+"s";w.append(s)}return [w," "]}))}
-function show(id){for(const s of ["mood","tip","home"])$(s).hidden=s!==id;scrollTo(0,0)}
+function show(id){for(const s of ["auth","mood","tip","home"])$(s).hidden=s!==id;scrollTo(0,0)}
 
 function drawJar(){const n=notes.length,size=n<=50?34:n<=130?24:n<=300?17:13,cols=Math.floor(196/size);
  $("jar").replaceChildren(...notes.map((note,i)=>{const s=el("i");Object.assign(s.style,{width:size+"px",height:size+"px",background:note.color,
@@ -97,12 +110,12 @@ function drawJar(){const n=notes.length,size=n<=50?34:n<=130?24:n<=300?17:13,col
 function render(){drawJar();$("count").textContent=plural(notes.length,"note")+" in your jar";
  $("months").replaceChildren(...Array.from({length:12},(_,m)=>{const d=el("div",monthName(m).slice(0,3));d.prepend(el("strong",inMonth(m)));return d}))}
 function recap(){const t=today(),month=+t.slice(5,7)-1,last=new Date(t+"T12:00").getDate()===new Date(2027,month+1,0).getDate();
- const m=last?month:month-1;if(m<0||store.get("jar-recap",-1)>=m)return;
- const c=inMonth(m),done=el("button","Got it");done.onclick=()=>{store.set("jar-recap",m);$("recap").hidden=true};
+ const m=last?month:month-1;if(m<0||store.get("jar-recap-"+user.id,-1)>=m)return;
+ const c=inMonth(m),done=el("button","Got it");done.onclick=()=>{store.set("jar-recap-"+user.id,m);$("recap").hidden=true};
  $("recap").replaceChildren(el("h2",monthName(m)+" is in the jar"),el("p","You added "+plural(c,"note")+". "+(c?"Every one counts.":"A quiet month is okay. Your jar is still here.")),done);$("recap").hidden=false}
 
 Object.entries(MOODS).forEach(([key,[face,name]])=>{const b=el("button");b.className="mood";b.append(el("b",face),el("span",name));
- b.onclick=()=>{mood=key;moods[today()]=key;store.set("jar-moods",moods);$("tipText").textContent=MOODS[key][2];show("tip")};$("moods").append(b)});
+ b.onclick=()=>{mood=key;moods[today()]=key;db.from("moods").upsert({date:today(),mood:key}).then(({error})=>{if(error)console.warn(error.message)});$("tipText").textContent=MOODS[key][2];show("tip")};$("moods").append(b)});
 $("toWrite").onclick=()=>{show("home");recap()};
 $("again").onclick=()=>show("mood");
 $("openWrite").onclick=()=>{$("write").hidden=false;$("date").max=$("date").value=today();$("text").focus()};
@@ -110,9 +123,11 @@ $("openWrite").onclick=()=>{$("write").hidden=false;$("date").max=$("date").valu
 $("save").onclick=async()=>{const text=$("text").value.trim(),date=$("date").value;
  if(!text)return $("error").textContent="Write something first, even one line.";
  if(!date||date<"2027-01-01"||date>today())return $("error").textContent="Pick a day in 2027 that has already arrived.";
- const note={id:String(Date.now()),date,text,mood,color:COLORS[notes.length%7]};
- if(!store.set("jar-notes",[...notes,note]))return $("error").textContent="Your browser couldn't save this. Your words are still here.";
- notes.push(note);$("error").textContent="";$("save").disabled=true;$("write").hidden=true;$("text").value="";
+ const note={id:crypto.randomUUID(),date,text,mood,color:COLORS[notes.length%7]};
+ $("save").disabled=true;$("error").textContent="Saving...";
+ const {error}=await db.from("notes").insert(note);
+ if(error){$("save").disabled=false;return $("error").textContent="That didn't save. Your words are still here, so check your internet and try again."}
+ notes.push(note);$("error").textContent="";$("write").hidden=true;$("text").value="";
  const f=$("fly");f.textContent=text.slice(0,120);f.style.background=note.color;f.hidden=false;
  $("jar").scrollIntoView({block:"end"});
  if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&f.animate){const r=$("jar").getBoundingClientRect(),dy=r.top+r.height*.7-innerHeight*.38;
@@ -143,12 +158,41 @@ function save(name,data,type){const a=el("a");a.href=URL.createObjectURL(new Blo
 $("remind").onclick=()=>{const hm=($("time").value||"21:00").replace(":","")+"00",start=today().replaceAll("-","");
  save("gratitude-reminder.ics",["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Gratitude Jar//EN","BEGIN:VEVENT","UID:gratitude-jar-2027","DTSTAMP:20270101T000000Z","DTSTART:"+start+"T"+hm,"DURATION:PT10M","RRULE:FREQ=DAILY;UNTIL=20271231T235959","SUMMARY:What are you thankful for today?","DESCRIPTION:"+(location.protocol.startsWith("http")?location.href:"Open your gratitude jar"),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Time to fill your jar","TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n"),"text/calendar")};
 $("backup").onclick=()=>save("gratitude-backup.json",JSON.stringify({notes,moods}),"application/json");
-$("restore").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),ids=new Set(notes.map(n=>n.id));
- const add=d.notes.filter(n=>n&&typeof n.text==="string"&&/^2027-\d\d-\d\d$/.test(n.date)&&!ids.has(n.id)).map((n,i)=>({...n,color:COLORS.includes(n.color)?n.color:COLORS[i%7]}));
- const merged=[...notes,...add],m={...d.moods,...moods};for(const k in m)if(!MOODS[m[k]])delete m[k];
- if(!store.set("jar-notes",merged))throw 0;notes=merged;moods=m;store.set("jar-moods",moods);render();$("count").textContent="Restored "+plural(add.length,"note")+"."}
+// Adds notes from a backup or from this browser, skipping ones already in the jar
+async function addNotes(list){const ids=new Set(notes.map(n=>n.id));
+ const add=list.filter(n=>n&&typeof n.text==="string"&&/^2027-\d\d-\d\d$/.test(n.date)&&!ids.has(String(n.id)))
+ .map((n,i)=>({id:String(n.id),date:n.date,text:n.text,mood:n.mood||"",color:COLORS.includes(n.color)?n.color:COLORS[i%7]}));
+ if(add.length){const {error}=await db.from("notes").insert(add);if(error)throw error;notes.push(...add);render()}
+ return add.length}
+$("restore").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());
+ $("count").textContent="Restored "+plural(await addNotes(d.notes),"note")+"."}
  catch{$("count").textContent="That backup file couldn't be restored."}e.target.value=""};
-document.querySelectorAll(".bounce").forEach(bounce);render();
+
+async function load(){const n=await db.from("notes").select("id,date,text,mood,color").order("date").range(0,999),m=await db.from("moods").select("date,mood");
+ if(n.error||m.error)throw n.error||m.error;
+ notes=n.data;moods={};m.data.forEach(r=>{if(MOODS[r.mood])moods[r.date]=r.mood});render()}
+async function enter(u){user=u;
+ try{await load()}catch(e){$("authMsg").textContent="Couldn't open your jar: "+e.message;return}
+ const old=store.get("jar-notes",[]);
+ if(old.length&&confirm("Move the "+plural(old.length,"note")+" saved in this browser into this account?")){
+  try{await addNotes(old);localStorage.removeItem("jar-notes")}catch{alert("Those notes couldn't be moved yet. They are still in this browser.")}}
+ $("hello").textContent="Hey "+(u.user_metadata.name||"you")+", how are you feeling today?";bounce($("hello"));show("mood")}
+$("switch").onclick=()=>{signup=!signup;$("nameRow").hidden=!signup;$("name").required=signup;$("authMsg").textContent="";
+ $("authBtn").textContent=signup?"Sign up":"Log in";$("switch").textContent=signup?"Have an account? Log in":"New here? Sign up"};
+$("authForm").onsubmit=async e=>{e.preventDefault();if(!db)return;$("authBtn").disabled=true;$("authMsg").textContent="One moment...";
+ const email=$("email").value.trim(),password=$("password").value;
+ const {data,error}=signup?await db.auth.signUp({email,password,options:{data:{name:$("name").value.trim()}}}):await db.auth.signInWithPassword({email,password});
+ $("authBtn").disabled=false;
+ if(error)return $("authMsg").textContent=error.message;
+ if(!data.session)return $("authMsg").textContent="Check your email to confirm your account, then log in.";
+ $("authMsg").textContent="";enter(data.user)};
+$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};
+// Pick up notes written on another device when you come back to the tab
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user)load().catch(()=>{})});
+document.querySelectorAll(".bounce").forEach(bounce);
+if(SUPABASE_URL&&SUPABASE_KEY&&window.supabase){db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ db.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user)})}
+else $("authMsg").textContent="Almost there: add your Supabase URL and key in index.html, then refresh.";
 </script>
 </body>
 </html>
