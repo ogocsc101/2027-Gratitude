@@ -42,9 +42,47 @@ input{font:inherit;border-radius:10px;border:0;padding:6px 10px}
 @keyframes unfold{from{transform:scale(.2) rotate(-25deg)}}
 .small{font-size:.9rem;color:var(--blush)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* dreamy look */
+:root{--glow:#7a1f3d}
+body{background:var(--deep);font-family:Nunito,system-ui,sans-serif;overflow-x:hidden}
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(165deg,var(--wine),var(--deep) 75%)}
+.sky i{position:absolute;width:75vmax;height:75vmax;border-radius:50%;opacity:.55;background:radial-gradient(circle,var(--glow),transparent 65%);animation:drift 18s ease-in-out infinite alternate}
+.sky i:nth-child(1){top:-30vmax;left:-25vmax}
+.sky i:nth-child(2){bottom:-35vmax;right:-30vmax;animation-delay:-7s}
+.sky i:nth-child(3){top:25%;left:35%;width:45vmax;height:45vmax;opacity:.25;background:radial-gradient(circle,var(--rose),transparent 65%);animation-delay:-12s}
+@keyframes drift{to{transform:translate(12vmax,9vmax) scale(1.2)}}
+main{padding-bottom:130px}
+h1,h2{font-family:Fredoka,system-ui,sans-serif;text-shadow:0 0 28px var(--rose)}
+section:not([hidden]){animation:pop .6s ease-out}
+button{background:linear-gradient(135deg,var(--cream),var(--blush));box-shadow:0 6px 24px -6px var(--rose)}
+.ghost,.mood{background:rgba(255,255,255,.09);color:var(--cream);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.mood{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px -14px #000}
+.mood b{filter:drop-shadow(0 0 10px var(--rose))}
+.card{box-shadow:0 20px 60px -20px var(--rose);border-radius:28px}
+#jar{box-shadow:0 0 60px -8px var(--rose),inset 0 0 40px rgba(255,255,255,.12)}
+.panel,.months div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.panel{border-radius:28px;padding:18px;margin:12px 0}
+.timeline{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.timeline span{background:rgba(255,255,255,.08);border-radius:12px;padding:4px 0;font-size:1.2rem;line-height:1.3}
+.timeline small{display:block;font-size:.65rem;color:var(--blush)}
+.bar{display:grid;grid-template-columns:96px 1fr 28px;gap:8px;align-items:center;text-align:left;margin:8px 0}
+.bar i{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--rose),var(--cream))}
+#profileBtn{position:fixed;left:50%;translate:-50% 0;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:10px;align-items:center;padding:8px 20px 8px 8px;white-space:nowrap}
+#avatar{display:grid;place-content:center;width:34px;height:34px;border-radius:50%;background:var(--wine);color:var(--cream)}
+#scrim{position:fixed;inset:0;background:#0008;z-index:7}
+#sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:620px;max-height:85vh;overflow:auto;z-index:8;padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));border-radius:32px 32px 0 0;background:color-mix(in srgb,var(--deep) 92%,white);box-shadow:0 -10px 60px -10px var(--rose);text-align:center;animation:rise .4s ease-out}
+@keyframes rise{from{transform:translateY(100%)}}
+.themes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.theme{border-radius:20px;padding:14px;text-align:left;color:#fff;border:2px solid transparent;box-shadow:none}
+.theme small{display:block;font-weight:400;opacity:.85}
+.theme[aria-pressed=true]{border-color:#fff}
+input[type=color]{width:52px;height:40px;padding:2px;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
 <main>
 <section id="auth"><h1 class="bounce">Your gratitude jar</h1>
 <form class="card" id="authForm">
@@ -67,13 +105,24 @@ input{font:inherit;border-radius:10px;border:0;padding:6px 10px}
 <button id="jar" aria-label="Open my jar"></button>
 <p id="count" role="status"></p><p class="small">Tap the jar to read your notes.</p>
 <h2>Jar count</h2><div class="months" id="months"></div>
+<h2>Your mood trends</h2>
+<div class="panel"><p class="small">Your last 14 days</p><div class="timeline" id="timeline"></div></div>
+<div class="panel"><div class="row"><button class="ghost" id="thisMonth">This month</button><button class="ghost" id="allYear">All year</button></div><p id="trendText"></p><div id="bars"></div></div>
 <h2>Your 2027 wrap</h2><div class="row"><button id="wrapBtn">Preview my wrap</button></div><div id="wrap" class="card" hidden></div>
-<h2>Keep it safe</h2><div class="row"><button class="ghost" id="logout">Log out</button></div>
-<div class="row"><label class="small">Remind me at <input type="time" id="time" value="21:00"></label><button class="ghost" id="remind">Get reminder</button></div>
+<h2>Keep it safe</h2><div class="row"><label class="small">Remind me at <input type="time" id="time" value="21:00"></label><button class="ghost" id="remind">Get reminder</button></div>
 <div class="row"><button class="ghost" id="backup">Back up notes</button><label class="small">Restore <input type="file" id="restore" accept=".json"></label></div>
 </section>
 </main>
 <div id="fly" hidden></div>
+<button id="profileBtn" hidden aria-haspopup="dialog"><span id="avatar"></span><span id="who">Profile</span></button>
+<div id="scrim" hidden></div>
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Your profile">
+<h2 id="pName"></h2><p class="small" id="pEmail"></p>
+<h2>Theme options</h2><div class="themes" id="themes"></div>
+<div class="row"><label>Or pick your own colour <input type="color" id="custom" value="#7a1f3d"></label></div>
+<div class="row"><button class="ghost" id="logout">Log out</button><button id="closeSheet">Done</button></div>
+<p class="small">This app isn't a substitute for professional support. If you feel unsafe, tell someone you trust or call your local emergency number (112 in Nigeria).</p>
+</div>
 <div id="viewer" hidden role="dialog" aria-modal="true" aria-label="Your notes"><div id="note"><strong id="noteDate"></strong><p id="noteText"></p></div>
 <div class="row"><button id="prev">Back</button><span id="pos"></span><button id="next">Next</button></div><div class="row"><button class="ghost" id="close">Close jar</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -99,15 +148,54 @@ const inMonth=m=>notes.filter(n=>+n.date.slice(5,7)===m+1).length;
 const plural=(n,w)=>n+" "+w+(n===1?"":"s");
 const el=(t,text)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;return e};
 
+// Themes: [name, feel, background, shadow, glow, accent light, accent]
+const THEMES={rose:["Rosé dusk","Warm and romantic","#4a0e22","#25050f","#a82d57","#f7cdd3","#e58b9d"],
+ocean:["Midnight ocean","Deep and quiet","#0e2747","#050f22","#1f6fb2","#cfe6ff","#6fb4ec"],
+lavender:["Lavender dream","Soft and floaty","#33205c","#160c2e","#8257d6","#e9dcff","#c3a0f5"],
+forest:["Forest mist","Grounded and fresh","#123a31","#061a15","#2b8a6a","#d3f3e4","#7fd0ab"],
+golden:["Golden hour","Cosy and hopeful","#5a2a12","#251006","#c26a1f","#ffe3c2","#ffb25e"]};
+let theme="rose";
+function paint(value){
+ const own=/^#[0-9a-f]{6}$/i.test(value);
+ theme=own||THEMES[value]?value:"rose";
+ const mix=(p,other)=>"color-mix(in srgb,"+value+" "+p+"%,"+other+")";
+ const c=own?[mix(45,"black"),mix(20,"black"),mix(70,"black"),mix(18,"white"),mix(45,"white")]:THEMES[theme].slice(2);
+ ["--wine","--deep","--glow","--blush","--rose"].forEach((v,i)=>document.documentElement.style.setProperty(v,c[i]));
+ if(own)$("custom").value=value;
+ for(const b of $("themes").children)b.setAttribute("aria-pressed",b.dataset.k===theme)}
+function choose(value){paint(value);store.set("jar-theme",value);if(user)db.auth.updateUser({data:{theme:value}})}
+for(const [k,[name,feel,wine,deep,glow]] of Object.entries(THEMES)){
+ const b=el("button",name);b.className="theme";b.dataset.k=k;b.append(el("small",feel));
+ b.style.background="linear-gradient(135deg,"+glow+","+wine+" 60%,"+deep+")";b.onclick=()=>choose(k);$("themes").append(b)}
+$("custom").oninput=e=>paint(e.target.value);$("custom").onchange=e=>choose(e.target.value);
+const sheet=open=>{$("sheet").hidden=$("scrim").hidden=!open;(open?$("closeSheet"):$("profileBtn")).focus()};
+$("profileBtn").onclick=()=>sheet(true);$("closeSheet").onclick=$("scrim").onclick=()=>sheet(false);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)sheet(false)});
+
+// Mood trends
+let range="month";
+function trends(){
+ const now=today();
+ $("timeline").replaceChildren(...Array.from({length:14},(_,i)=>{const d=new Date(now+"T12:00");d.setDate(d.getDate()-13+i);
+  const key=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),m=MOODS[moods[key]];
+  const cell=el("span",m?m[0]:"·");cell.title=m?m[1]:"No check-in";cell.append(el("small",d.getDate()));return cell}));
+ const tally={};Object.entries(moods).forEach(([d,m])=>{if(range==="year"||d.slice(0,7)===now.slice(0,7))tally[m]=(tally[m]||0)+1});
+ const rows=Object.entries(tally).sort((a,b)=>b[1]-a[1]),when=range==="year"?"this year":"this month";
+ const top=rows.filter(r=>r[1]===rows[0]?.[1]).map(r=>MOODS[r[0]][1].toLowerCase());
+ $("trendText").textContent=rows.length?"You've checked in most as "+top.join(" and ")+" "+when+".":"Your check-ins will show up here.";
+ $("bars").replaceChildren(...rows.map(([k,v])=>{const row=el("div"),bar=el("i");row.className="bar";bar.style.width=(v/rows[0][1]*100)+"%";
+  row.append(el("span",MOODS[k][0]+" "+MOODS[k][1]),bar,el("span",v));return row}))}
+$("thisMonth").onclick=()=>{range="month";trends()};$("allYear").onclick=()=>{range="year";trends()};
+
 function bounce(h){const label=h.textContent;h.setAttribute("aria-label",label);let i=0;
  h.replaceChildren(...label.split(" ").flatMap(word=>{const w=el("span");w.className="w";w.setAttribute("aria-hidden","true");
  for(const c of word){const s=el("span",c);s.style.animationDelay=(i++*.05)+"s";w.append(s)}return [w," "]}))}
-function show(id){for(const s of ["auth","mood","tip","home"])$(s).hidden=s!==id;scrollTo(0,0)}
+function show(id){for(const s of ["auth","mood","tip","home"])$(s).hidden=s!==id;$("profileBtn").hidden=id==="auth";scrollTo(0,0)}
 
 function drawJar(){const n=notes.length,size=n<=50?34:n<=130?24:n<=300?17:13,cols=Math.floor(196/size);
  $("jar").replaceChildren(...notes.map((note,i)=>{const s=el("i");Object.assign(s.style,{width:size+"px",height:size+"px",background:note.color,
  left:(22+(i%cols)*(196/cols))+"px",bottom:(22+Math.floor(i/cols)*size*.78+(i*7%5))+"px",rotate:((i*47%31)-15)+"deg"});return s}))}
-function render(){drawJar();$("count").textContent=plural(notes.length,"note")+" in your jar";
+function render(){drawJar();trends();$("count").textContent=plural(notes.length,"note")+" in your jar";
  $("months").replaceChildren(...Array.from({length:12},(_,m)=>{const d=el("div",monthName(m).slice(0,3));d.prepend(el("strong",inMonth(m)));return d}))}
 function recap(){const t=today(),month=+t.slice(5,7)-1,last=new Date(t+"T12:00").getDate()===new Date(2027,month+1,0).getDate();
  const m=last?month:month-1;if(m<0||store.get("jar-recap-"+user.id,-1)>=m)return;
@@ -115,7 +203,7 @@ function recap(){const t=today(),month=+t.slice(5,7)-1,last=new Date(t+"T12:00")
  $("recap").replaceChildren(el("h2",monthName(m)+" is in the jar"),el("p","You added "+plural(c,"note")+". "+(c?"Every one counts.":"A quiet month is okay. Your jar is still here.")),done);$("recap").hidden=false}
 
 Object.entries(MOODS).forEach(([key,[face,name]])=>{const b=el("button");b.className="mood";b.append(el("b",face),el("span",name));
- b.onclick=()=>{mood=key;moods[today()]=key;db.from("moods").upsert({date:today(),mood:key}).then(({error})=>{if(error)console.warn(error.message)});$("tipText").textContent=MOODS[key][2];show("tip")};$("moods").append(b)});
+ b.onclick=()=>{mood=key;moods[today()]=key;trends();db.from("moods").upsert({date:today(),mood:key}).then(({error})=>{if(error)console.warn(error.message)});$("tipText").textContent=MOODS[key][2];show("tip")};$("moods").append(b)});
 $("toWrite").onclick=()=>{show("home");recap()};
 $("again").onclick=()=>show("mood");
 $("openWrite").onclick=()=>{$("write").hidden=false;$("date").max=$("date").value=today();$("text").focus()};
@@ -173,6 +261,9 @@ async function load(){const n=await db.from("notes").select("id,date,text,mood,c
  notes=n.data;moods={};m.data.forEach(r=>{if(MOODS[r.mood])moods[r.date]=r.mood});render()}
 async function enter(u){user=u;
  try{await load()}catch(e){$("authMsg").textContent="Couldn't open your jar: "+e.message;return}
+ const name=u.user_metadata.name||"you";
+ $("who").textContent=$("pName").textContent=name==="you"?"Your profile":name;$("avatar").textContent=name[0].toUpperCase();$("pEmail").textContent=u.email||"";
+ paint(u.user_metadata.theme||store.get("jar-theme","rose"));
  const old=store.get("jar-notes",[]);
  if(old.length&&confirm("Move the "+plural(old.length,"note")+" saved in this browser into this account?")){
   try{await addNotes(old);localStorage.removeItem("jar-notes")}catch{alert("Those notes couldn't be moved yet. They are still in this browser.")}}
@@ -190,6 +281,7 @@ $("logout").onclick=async()=>{await db.auth.signOut();location.reload()};
 // Pick up notes written on another device when you come back to the tab
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&user)load().catch(()=>{})});
 document.querySelectorAll(".bounce").forEach(bounce);
+paint(store.get("jar-theme","rose"));
 if(SUPABASE_URL&&SUPABASE_KEY&&window.supabase){db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  db.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user)})}
 else $("authMsg").textContent="Almost there: add your Supabase URL and key in index.html, then refresh.";
